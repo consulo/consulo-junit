@@ -310,8 +310,8 @@ class JUnitTestTargetFragment implements RunConfigurationFragment<JUnitConfigura
             layout.addUnlabeled(myForm);
         }
 
-        @RequiredUIAccess
         @Override
+        @RequiredUIAccess
         public void reset(JUnitConfiguration target) {
             myModuleHolder.setModule(target.getConfigurationModule().getModule());
 
@@ -455,7 +455,7 @@ class JUnitTestTargetFragment implements RunConfigurationFragment<JUnitConfigura
 
                     JUnitUtil.TestMethodFilter filter = new JUnitUtil.TestMethodFilter(testClass);
                     for (PsiMethod psiMethod : testClass.getAllMethods()) {
-                        if (filter.value(psiMethod)) {
+                        if (filter.test(psiMethod)) {
                             result.addElement(LookupElementBuilder.create(psiMethod.getName()));
                         }
                     }

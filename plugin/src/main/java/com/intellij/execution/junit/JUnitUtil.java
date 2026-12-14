@@ -26,14 +26,13 @@ import consulo.language.psi.*;
 import consulo.language.psi.scope.GlobalSearchScope;
 import consulo.language.psi.util.LanguageCachedValueUtil;
 import consulo.language.psi.util.PsiTreeUtil;
-import consulo.language.util.ModuleUtilCore;
 import consulo.module.Module;
 import consulo.project.Project;
-import consulo.util.lang.function.Condition;
 import jakarta.annotation.Nonnull;
 import jakarta.annotation.Nullable;
 
 import java.util.*;
+import java.util.function.Predicate;
 
 import static com.intellij.java.language.codeInsight.AnnotationUtil.CHECK_HIERARCHY;
 
@@ -63,49 +62,70 @@ public class JUnitUtil {
 
     public static final String AFTER_CLASS_ANNOTATION_NAME = "org.junit.AfterClass";
     public static final String BEFORE_CLASS_ANNOTATION_NAME = "org.junit.BeforeClass";
-    public static final Collection<String> TEST5_CONFIG_METHODS = Collections.unmodifiableList(Arrays.asList(BEFORE_EACH_ANNOTATION_NAME, AFTER_EACH_ANNOTATION_NAME));
+    public static final Collection<String> TEST5_CONFIG_METHODS = Collections.unmodifiableList(Arrays.asList(
+        BEFORE_EACH_ANNOTATION_NAME,
+        AFTER_EACH_ANNOTATION_NAME
+    ));
 
     public static final String BEFORE_ALL_ANNOTATION_NAME = "org.junit.jupiter.api.BeforeAll";
     public static final String AFTER_ALL_ANNOTATION_NAME = "org.junit.jupiter.api.AfterAll";
-    public static final Collection<String> TEST5_STATIC_CONFIG_METHODS = Collections.unmodifiableList(Arrays.asList(BEFORE_ALL_ANNOTATION_NAME, AFTER_ALL_ANNOTATION_NAME));
+    public static final Collection<String> TEST5_STATIC_CONFIG_METHODS = Collections.unmodifiableList(Arrays.asList(
+        BEFORE_ALL_ANNOTATION_NAME,
+        AFTER_ALL_ANNOTATION_NAME
+    ));
 
-    public static final Collection<String> TEST5_ANNOTATIONS = Collections.unmodifiableList(Arrays.asList(TEST5_ANNOTATION, TEST5_FACTORY_ANNOTATION, CUSTOM_TESTABLE_ANNOTATION));
-    public static final Collection<String> TEST5_JUPITER_ANNOTATIONS = Collections.unmodifiableList(Arrays.asList(TEST5_ANNOTATION, TEST5_FACTORY_ANNOTATION));
+    public static final Collection<String> TEST5_ANNOTATIONS = Collections.unmodifiableList(Arrays.asList(
+        TEST5_ANNOTATION,
+        TEST5_FACTORY_ANNOTATION,
+        CUSTOM_TESTABLE_ANNOTATION
+    ));
+    public static final Collection<String> TEST5_JUPITER_ANNOTATIONS = Collections.unmodifiableList(Arrays.asList(
+        TEST5_ANNOTATION,
+        TEST5_FACTORY_ANNOTATION
+    ));
 
     private static final List<String> INSTANCE_CONFIGS = Arrays.asList(BEFORE_ANNOTATION_NAME, AFTER_ANNOTATION_NAME);
     private static final List<String> INSTANCE_5_CONFIGS = Arrays.asList(BEFORE_EACH_ANNOTATION_NAME, AFTER_EACH_ANNOTATION_NAME);
 
-    private static final List<String> STATIC_CONFIGS = Arrays.asList(BEFORE_CLASS_ANNOTATION_NAME, AFTER_CLASS_ANNOTATION_NAME, PARAMETRIZED_PARAMETERS_ANNOTATION_NAME);
+    private static final List<String> STATIC_CONFIGS = Arrays.asList(
+        BEFORE_CLASS_ANNOTATION_NAME,
+        AFTER_CLASS_ANNOTATION_NAME,
+        PARAMETRIZED_PARAMETERS_ANNOTATION_NAME
+    );
     private static final List<String> STATIC_5_CONFIGS = Arrays.asList(BEFORE_ALL_ANNOTATION_NAME, AFTER_ALL_ANNOTATION_NAME);
 
-    private static final Collection<String> CONFIGURATIONS_ANNOTATION_NAME = Collections.unmodifiableList(Arrays.asList(DATA_POINT, AFTER_ANNOTATION_NAME, BEFORE_ANNOTATION_NAME,
-            AFTER_CLASS_ANNOTATION_NAME, BEFORE_CLASS_ANNOTATION_NAME, BEFORE_ALL_ANNOTATION_NAME, AFTER_ALL_ANNOTATION_NAME));
+    private static final Collection<String> CONFIGURATIONS_ANNOTATION_NAME = Collections.unmodifiableList(Arrays.asList(
+        DATA_POINT,
+        AFTER_ANNOTATION_NAME,
+        BEFORE_ANNOTATION_NAME,
+        AFTER_CLASS_ANNOTATION_NAME,
+        BEFORE_CLASS_ANNOTATION_NAME,
+        BEFORE_ALL_ANNOTATION_NAME,
+        AFTER_ALL_ANNOTATION_NAME
+    ));
 
     public static final String PARAMETERIZED_CLASS_NAME = "org.junit.runners.Parameterized";
     public static final String SUITE_CLASS_NAME = "org.junit.runners.Suite";
     public static final String JUNIT5_NESTED = "org.junit.jupiter.api.Nested";
 
     private static final String[] RUNNERS_UNAWARE_OF_INNER_CLASSES = {
-            "org.junit.runners.Parameterized",
-            "org.junit.runners.BlockJUnit4ClassRunner",
-            "org.junit.runners.JUnit4",
-            "org.junit.internal.runners.JUnit38ClassRunner",
-            "org.junit.internal.runners.JUnit4ClassRunner",
-            "org.junit.runners.Suite"
+        "org.junit.runners.Parameterized",
+        "org.junit.runners.BlockJUnit4ClassRunner",
+        "org.junit.runners.JUnit4",
+        "org.junit.internal.runners.JUnit38ClassRunner",
+        "org.junit.internal.runners.JUnit4ClassRunner",
+        "org.junit.runners.Suite"
     };
 
     private static final String[] RUNNERS_REQUIRE_ANNOTATION_ON_TEST_METHOD = {
-            "org.junit.runners.Parameterized",
-            "org.junit.runners.BlockJUnit4ClassRunner",
-            "org.junit.runners.JUnit4",
-            "org.junit.internal.runners.JUnit4ClassRunner"
+        "org.junit.runners.Parameterized",
+        "org.junit.runners.BlockJUnit4ClassRunner",
+        "org.junit.runners.JUnit4",
+        "org.junit.internal.runners.JUnit4ClassRunner"
     };
 
     public static boolean isSuiteMethod(@Nonnull PsiMethod psiMethod) {
-        if (!psiMethod.hasModifierProperty(PsiModifier.PUBLIC)) {
-            return false;
-        }
-        if (!psiMethod.hasModifierProperty(PsiModifier.STATIC)) {
+        if (!psiMethod.isPublic() || !psiMethod.isStatic()) {
             return false;
         }
         if (psiMethod.isConstructor()) {
@@ -118,26 +138,37 @@ public class JUnitUtil {
         if (returnType == null || returnType instanceof PsiPrimitiveType) {
             return false;
         }
-        return returnType.equalsToText(TEST_INTERFACE) || returnType.equalsToText(TEST_SUITE_CLASS)
-                || InheritanceUtil.isInheritor(returnType, TEST_INTERFACE);
+        return returnType.equalsToText(TEST_INTERFACE)
+            || returnType.equalsToText(TEST_SUITE_CLASS)
+            || InheritanceUtil.isInheritor(returnType, TEST_INTERFACE);
     }
 
+    @RequiredReadAction
     public static boolean isTestMethod(Location<? extends PsiMethod> location) {
         return isTestMethod(location, true);
     }
 
+    @RequiredReadAction
     public static boolean isTestMethod(Location<? extends PsiMethod> location, boolean checkAbstract) {
         return isTestMethod(location, checkAbstract, true);
     }
 
+    @RequiredReadAction
     public static boolean isTestMethod(Location<? extends PsiMethod> location, boolean checkAbstract, boolean checkRunWith) {
         return isTestMethod(location, checkAbstract, checkRunWith, true);
     }
 
-    public static boolean isTestMethod(Location<? extends PsiMethod> location, boolean checkAbstract, boolean checkRunWith, boolean checkClass) {
+    @RequiredReadAction
+    public static boolean isTestMethod(
+        Location<? extends PsiMethod> location,
+        boolean checkAbstract,
+        boolean checkRunWith,
+        boolean checkClass
+    ) {
         PsiMethod psiMethod = location.getPsiElement();
         PsiClass aClass = location instanceof MethodLocation methodLocation
-                ? methodLocation.getContainingClass() : psiMethod.getContainingClass();
+            ? methodLocation.getContainingClass()
+            : psiMethod.getContainingClass();
         if (checkClass && (aClass == null || !isTestClass(aClass, checkAbstract, true))) {
             return false;
         }
@@ -147,10 +178,10 @@ public class JUnitUtil {
         if (psiMethod.isConstructor()) {
             return false;
         }
-        if (!psiMethod.hasModifierProperty(PsiModifier.PUBLIC)) {
+        if (!psiMethod.isPublic()) {
             return false;
         }
-        if (psiMethod.hasModifierProperty(PsiModifier.ABSTRACT)) {
+        if (psiMethod.isAbstract()) {
             return false;
         }
         if (AnnotationUtil.isAnnotated(psiMethod, CONFIGURATIONS_ANNOTATION_NAME, 0)) {
@@ -165,7 +196,7 @@ public class JUnitUtil {
         if (psiMethod.getParameterList().getParametersCount() > 0) {
             return false;
         }
-        if (psiMethod.hasModifierProperty(PsiModifier.STATIC)) {
+        if (psiMethod.isStatic()) {
             return false;
         }
         if (!psiMethod.getName().startsWith("test")) {
@@ -180,6 +211,7 @@ public class JUnitUtil {
         return PsiType.VOID.equals(psiMethod.getReturnType());
     }
 
+    @RequiredReadAction
     public static boolean isTestCaseInheritor(PsiClass aClass) {
         if (!aClass.isValid()) {
             return false;
@@ -189,10 +221,12 @@ public class JUnitUtil {
         return testCaseClass != null && aClass.isInheritor(testCaseClass, true);
     }
 
+    @RequiredReadAction
     public static boolean isTestClass(PsiClass psiClass) {
         return isTestClass(psiClass, true, true);
     }
 
+    @RequiredReadAction
     public static boolean isTestClass(@Nonnull PsiClass psiClass, boolean checkAbstract, boolean checkForTestCaseInheritance) {
         if (psiClass.getQualifiedName() == null) {
             return false;
@@ -227,8 +261,8 @@ public class JUnitUtil {
         }
 
         return LanguageCachedValueUtil.getCachedValue(
-                psiClass,
-                () -> CachedValueProvider.Result.create(hasTestOrSuiteMethods(psiClass), PsiModificationTracker.MODIFICATION_COUNT)
+            psiClass,
+            () -> CachedValueProvider.Result.create(hasTestOrSuiteMethods(psiClass), PsiModificationTracker.MODIFICATION_COUNT)
         );
     }
 
@@ -255,6 +289,7 @@ public class JUnitUtil {
         return false;
     }
 
+    @RequiredReadAction
     public static boolean isJUnit3TestClass(PsiClass clazz) {
         return isTestCaseInheritor(clazz);
     }
@@ -316,29 +351,31 @@ public class JUnitUtil {
             return false;
         }
 
-        Module module = ModuleUtilCore.findModuleForPsiElement(psiClass);
+        Module module = psiClass.getModule();
         if (module != null) {
-            return LanguageCachedValueUtil.getCachedValue(psiClass, () ->
-            {
-                boolean hasAnnotation = false;
-                for (PsiMethod method : psiClass.getAllMethods()) {
-                    ProgressManager.checkCanceled();
-                    if (MetaAnnotationUtil.isMetaAnnotated(method, TEST5_ANNOTATIONS)) {
-                        hasAnnotation = true;
-                        break;
-                    }
-                }
-
-                if (!hasAnnotation) {
-                    for (PsiClass aClass : psiClass.getAllInnerClasses()) {
-                        if (MetaAnnotationUtil.isMetaAnnotated(aClass, Collections.singleton(JUNIT5_NESTED))) {
+            return LanguageCachedValueUtil.getCachedValue(
+                psiClass,
+                () -> {
+                    boolean hasAnnotation = false;
+                    for (PsiMethod method : psiClass.getAllMethods()) {
+                        ProgressManager.checkCanceled();
+                        if (MetaAnnotationUtil.isMetaAnnotated(method, TEST5_ANNOTATIONS)) {
                             hasAnnotation = true;
                             break;
                         }
                     }
+
+                    if (!hasAnnotation) {
+                        for (PsiClass aClass : psiClass.getAllInnerClasses()) {
+                            if (MetaAnnotationUtil.isMetaAnnotated(aClass, Collections.singleton(JUNIT5_NESTED))) {
+                                hasAnnotation = true;
+                                break;
+                            }
+                        }
+                    }
+                    return CachedValueProvider.Result.create(hasAnnotation, PsiModificationTracker.MODIFICATION_COUNT);
                 }
-                return CachedValueProvider.Result.create(hasAnnotation, PsiModificationTracker.MODIFICATION_COUNT);
-            });
+            );
         }
 
         return false;
@@ -349,20 +386,16 @@ public class JUnitUtil {
     }
 
     public static boolean isJUnit5(GlobalSearchScope scope, Project project) {
-        JavaPsiFacade facade = JavaPsiFacade.getInstance(project);
-        Condition<String> foundCondition = aPackageName ->
-        {
-            PsiPackage aPackage = facade.findPackage(aPackageName);
+        return ReadAction.compute(() -> {
+            PsiPackage aPackage = JavaPsiFacade.getInstance(project).findPackage(TEST5_PACKAGE_FQN);
             return aPackage != null && aPackage.getDirectories(scope).length > 0;
-        };
-
-        return ReadAction.compute(() -> foundCondition.value(TEST5_PACKAGE_FQN));
+        });
     }
 
     public static boolean isTestAnnotated(PsiMethod method) {
         return AnnotationUtil.isAnnotated(method, TEST_ANNOTATION, 0)
-                || JUnitRecognizer.willBeAnnotatedAfterCompilation(method)
-                || MetaAnnotationUtil.isMetaAnnotated(method, TEST5_ANNOTATIONS);
+            || JUnitRecognizer.willBeAnnotatedAfterCompilation(method)
+            || MetaAnnotationUtil.isMetaAnnotated(method, TEST5_ANNOTATIONS);
     }
 
     @Nullable
@@ -408,17 +441,17 @@ public class JUnitUtil {
         return JavaPsiFacade.getInstance(project).findClass(TEST_CASE_CLASS, scope);
     }
 
+    @RequiredReadAction
     public static boolean isTestMethodOrConfig(@Nonnull PsiMethod psiMethod) {
         PsiClass containingClass = psiMethod.getContainingClass();
         if (containingClass == null) {
             return false;
         }
         if (isTestMethod(PsiLocation.fromPsiElement(psiMethod), false)) {
-            if (containingClass.hasModifierProperty(PsiModifier.ABSTRACT)) {
+            if (containingClass.isAbstract()) {
                 boolean[] foundNonAbstractInheritor = new boolean[1];
-                ClassInheritorsSearch.search(containingClass).forEach(psiClass ->
-                {
-                    if (!psiClass.hasModifierProperty(PsiModifier.ABSTRACT)) {
+                ClassInheritorsSearch.search(containingClass).forEach(psiClass -> {
+                    if (!psiClass.isAbstract()) {
                         foundNonAbstractInheritor[0] = true;
                         return false;
                     }
@@ -433,13 +466,13 @@ public class JUnitUtil {
             }
         }
         String name = psiMethod.getName();
-        boolean isPublic = psiMethod.hasModifierProperty(PsiModifier.PUBLIC);
-        if (!psiMethod.hasModifierProperty(PsiModifier.ABSTRACT)) {
+        boolean isPublic = psiMethod.isPublic();
+        if (!psiMethod.isAbstract()) {
             if (isPublic && (SUITE_METHOD_NAME.equals(name) || "setUp".equals(name) || "tearDown".equals(name))) {
                 return true;
             }
 
-            if (psiMethod.hasModifierProperty(PsiModifier.STATIC)) {
+            if (psiMethod.isStatic()) {
                 if (AnnotationUtil.isAnnotated(psiMethod, STATIC_CONFIGS, 0)) {
                     return isPublic;
                 }
@@ -463,6 +496,7 @@ public class JUnitUtil {
     }
 
     @Nullable
+    @RequiredReadAction
     public static PsiMethod findFirstTestMethod(PsiClass clazz) {
         PsiMethod testMethod = null;
         for (PsiMethod method : clazz.getMethods()) {
@@ -503,7 +537,7 @@ public class JUnitUtil {
         return false;
     }
 
-    public static class TestMethodFilter implements Condition<PsiMethod> {
+    public static class TestMethodFilter implements Predicate<PsiMethod> {
         private final PsiClass myClass;
         private final JavaTestFramework framework;
 
@@ -514,13 +548,18 @@ public class JUnitUtil {
         }
 
         @Override
-        public boolean value(PsiMethod method) {
-            return framework != null ? framework.isTestMethod(method, myClass) : isTestMethod(MethodLocation.elementInClass(method, myClass));
+        @RequiredReadAction
+        public boolean test(PsiMethod method) {
+            return framework != null
+                ? framework.isTestMethod(method, myClass)
+                : isTestMethod(MethodLocation.elementInClass(method, myClass));
         }
     }
 
     public static PsiClass findPsiClass(String qualifiedName, Module module, Project project) {
-        GlobalSearchScope scope = module == null ? GlobalSearchScope.projectScope(project) : GlobalSearchScope.moduleWithDependenciesScope(module);
+        GlobalSearchScope scope = module == null
+            ? GlobalSearchScope.projectScope(project)
+            : GlobalSearchScope.moduleWithDependenciesScope(module);
         return JavaPsiFacade.getInstance(project).findClass(qualifiedName, scope);
     }
 
@@ -529,10 +568,12 @@ public class JUnitUtil {
         return directory == null ? null : JavaDirectoryService.getInstance().getPackage(directory);
     }
 
+    @RequiredReadAction
     public static PsiClass getTestClass(PsiElement element) {
         return getTestClass(PsiLocation.fromPsiElement(element));
     }
 
+    @RequiredReadAction
     public static PsiClass getTestClass(Location<?> location) {
         for (Iterator<Location<PsiClass>> iterator = location.getAncestors(PsiClass.class, false); iterator.hasNext(); ) {
             Location<PsiClass> classLocation = iterator.next();
@@ -550,15 +591,17 @@ public class JUnitUtil {
         return null;
     }
 
+    @RequiredReadAction
     public static PsiMethod getTestMethod(PsiElement element) {
         return getTestMethod(element, true);
     }
 
-
+    @RequiredReadAction
     public static PsiMethod getTestMethod(PsiElement element, boolean checkAbstract) {
         return getTestMethod(element, checkAbstract, true);
     }
 
+    @RequiredReadAction
     public static PsiMethod getTestMethod(PsiElement element, boolean checkAbstract, boolean checkRunWith) {
         PsiManager manager = element.getManager();
         Location<PsiElement> location = PsiLocation.fromPsiElement(manager.getProject(), element);
