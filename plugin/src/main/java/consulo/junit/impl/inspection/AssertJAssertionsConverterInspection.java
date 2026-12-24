@@ -5,7 +5,6 @@ import com.intellij.java.language.psi.*;
 import com.intellij.java.language.psi.util.InheritanceUtil;
 import consulo.annotation.access.RequiredReadAction;
 import consulo.annotation.component.ExtensionImpl;
-import consulo.application.WriteAction;
 import consulo.java.analysis.impl.localize.JavaInspectionsLocalize;
 import consulo.junit.localize.JUnitLocalize;
 import consulo.language.ast.IElementType;
@@ -383,27 +382,25 @@ public class AssertJAssertionsConverterInspection extends BaseJavaBatchLocalInsp
             PsiExpression newExpression = JavaPsiFacade.getElementFactory(myProject)
                 .createExpressionFromText(myCode.toString(), myExpression);
 
-            WriteAction.run(() -> {
-                PsiElement replacement = myExpression.replace(newExpression);
+            PsiElement replacement = myExpression.replace(newExpression);
 
-                if (myStaticImport) {
-                    PsiReferenceExpression methodExpr = null;
-                    for (PsiMethodCallExpression methodCall = (PsiMethodCallExpression) replacement; ; ) {
-                        methodExpr = methodCall.getMethodExpression();
-                        if (methodExpr.getQualifierExpression() instanceof PsiMethodCallExpression subMethodCall) {
-                            methodCall = subMethodCall;
-                        }
-                        else {
-                            break;
-                        }
+            if (myStaticImport) {
+                PsiReferenceExpression methodExpr = null;
+                for (PsiMethodCallExpression methodCall = (PsiMethodCallExpression) replacement; ; ) {
+                    methodExpr = methodCall.getMethodExpression();
+                    if (methodExpr.getQualifierExpression() instanceof PsiMethodCallExpression subMethodCall) {
+                        methodCall = subMethodCall;
                     }
-                    JavaPsiFacade facade = JavaPsiFacade.getInstance(myProject);
-                    PsiClass assertionsClass = facade.findClass(ORG_ASSERTJ_ASSERTIONS, replacement.getResolveScope());
-                    if (assertionsClass != null) {
-                        methodExpr.bindToElementViaStaticImport(assertionsClass);
+                    else {
+                        break;
                     }
                 }
-            });
+                JavaPsiFacade facade = JavaPsiFacade.getInstance(myProject);
+                PsiClass assertionsClass = facade.findClass(ORG_ASSERTJ_ASSERTIONS, replacement.getResolveScope());
+                if (assertionsClass != null) {
+                    methodExpr.bindToElementViaStaticImport(assertionsClass);
+                }
+            }
         }
     }
 }
